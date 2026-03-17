@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profanity Checker</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 40px 0;
+      }
+      .card {
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+        border: none;
+      }
+      .result {
+        margin-top: 20px;
+        padding: 15px;
+      }
+      .clean {
+        background: #d4f8d4;
+        border-left: 4px solid #28a745;
+      }
+      .dirty {
+        background: #ffd4d4;
+        border-left: 4px solid #dc3545;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container" style="max-width: 700px">
+      <div class="card mt-5">
+        <div class="card-header bg-primary text-white">
+          <h2 class="card-title mb-0">🔍 Controllo Profanità</h2>
+        </div>
+        <div class="card-body">
+          <form id="form">
+            <div class="mb-3">
+              <label for="text" class="form-label">Testo da controllare:</label>
+              <textarea id="text" class="form-control" rows="4"></textarea>
+            </div>
+
+            <div class="d-grid gap-2 d-sm-flex">
+              <button
+                type="button"
+                id="check-btn"
+                class="btn btn-primary btn-lg"
+              >
+                Controlla
+              </button>
+              <button
+                type="button"
+                id="clear-btn"
+                class="btn btn-danger btn-lg"
+              >
+                Svuota
+              </button>
+            </div>
+
+            <div
+              id="result"
+              class="result"
+              style="display: none; border-radius: 6px"
+            ></div>
+
+            <div class="mb-3 mt-3">
+              <h5>⚙️ Configurazione Preset</h5>
+              <div class="row">
+                <div class="col-md-6">
+                  <label for="preset" class="form-label">Preset:</label>
+                  <select id="preset" class="form-select">
+                    <option value="form-validation">
+                      📝 Validazione Form (Consigliato)
+                    </option>
+                    <option value="chat">💬 Chat Moderation</option>
+                    <option value="general">🔍 General Purpose</option>
+                    <option value="strict">🔒 Rigoroso</option>
+                    <option value="permissive">🤝 Permissivo</option>
+                    <option value="custom">⚡ Personalizzato</option>
+                  </select>
+                  <small class="text-muted d-block mt-2">
+                    <strong>Form Validation:</strong> Ottimizzato per nomi,
+                    email, etc. Falsi positivi bassi.<br />
+                    <strong>Chat:</strong> Rileva anche leet-speak e
+                    offuscazione.<br />
+                    <strong>General:</strong> Bilanciato per usi generali.<br />
+                    <strong>Rigoroso:</strong> Massima sensibilità.<br />
+                    <strong>Permissivo:</strong> Minima sensibilità.<br />
+                    <strong>Personalizzato:</strong> Usa le opzioni sottostanti.
+                  </small>
+                </div>
+                <div class="col-md-6">
+                  <label for="algorithm" class="form-label">Algoritmo:</label>
+                  <select id="algorithm" class="form-select">
+                    <option value="trie">
+                      📊 Trie (Veloce, per testi brevi)
+                    </option>
+                    <option value="aho-corasick" selected>
+                      🎯 Aho-Corasick (Preciso, leet-speak)
+                    </option>
+                    <option value="hybrid">⚖️ Hybrid (Bilanciato)</option>
+                  </select>
+                  <small class="text-muted d-block mt-2">
+                    <strong>Trie:</strong> ~27K ops/sec, ottimo per text &lt;500
+                    chars.<br />
+                    <strong>Aho-Corasick:</strong> Ideale per leet-speak e
+                    pattern complessi.<br />
+                    <strong>Hybrid:</strong> Combina velocità e precisione.
+                  </small>
+                </div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <h5>🎚️ Opzioni di Rilevazione</h5>
+              <div class="form-check">
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  id="leet"
+                  checked
+                />
+                <label class="form-check-label" for="leet">
+                  🔤 Rileva leet-speak
+                  <small class="text-muted d-block"
+                    >Rileva parolacce offuscate (f#ck, a55hole, sh1t,
+                    ecc.)</small
+                  >
+                </label>
+              </div>
+              <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="strict" />
+                <label class="form-check-label" for="strict">
+                  🔐 Modalità strict
+                  <small class="text-muted d-block"
+                    >Richiede limiti di parola (evita falsi positivi come
+                    "assassin")</small
+                  >
+                </label>
+              </div>
+              <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="partial" />
+                <label class="form-check-label" for="partial">
+                  📍 Rileva parole parziali
+                  <small class="text-muted d-block"
+                    >Rivela parolacce dentro altre parole ("asshole" dentro
+                    "asshole123")</small
+                  >
+                </label>
+              </div>
+              <div class="form-check">
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  id="caseSensitive"
+                />
+                <label class="form-check-label" for="caseSensitive">
+                  🔡 Distingui maiuscole/minuscole
+                  <small class="text-muted d-block"
+                    >Se spento, FUCK = fuck (default: ignora maiuscole)</small
+                  >
+                </label>
+              </div>
+              <div class="form-check">
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  id="contextAnalysis"
+                />
+                <label class="form-check-label" for="contextAnalysis">
+                  🧠 Analisi del contesto
+                  <small class="text-muted d-block"
+                    >Riduce falsi positivi analizzando parole vicine (medico,
+                    negazione)</small
+                  >
+                </label>
+              </div>
+              <div class="form-check">
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  id="caching"
+                  checked
+                />
+                <label class="form-check-label" for="caching">
+                  ⚡ Abilita caching
+                  <small class="text-muted d-block"
+                    >Accelera controlli ripetuti (123x più veloce su cache
+                    hit)</small
+                  >
+                </label>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
